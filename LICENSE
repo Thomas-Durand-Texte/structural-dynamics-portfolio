@@ -1,0 +1,13 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+
+The text and figures in this repository are licensed under the Creative Commons
+Attribution 4.0 International License. You are free to share and adapt the
+material for any purpose, provided you give appropriate credit.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+Companion code (https://github.com/Thomas-Durand-Texte/apcen-multihead-tagger) is licensed
+separately under the MIT License.
+
+Datasets referenced here (FSD50K, FSDKaggle2019) are distributed by their
+respective authors under their own terms; see each model page for attribution.
