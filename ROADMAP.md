@@ -6,7 +6,7 @@ synced from the private repos, so it cannot silently rot without someone noticin
 Each private repo keeps the authoritative detail in its own `PLAN.md` (scope, design
 decisions) and `PROGRESS.md` (dated log).
 
-**Last updated: 2026-07-29**
+**Last updated: 2026-07-30**
 
 ---
 
@@ -56,9 +56,9 @@ Everything is scaffolded. No implementation has started.
 | # | Milestone | State |
 |---|---|---|
 | M1 | Synthetic FRF generator | spec written, not implemented |
-| M2 | Standard methods integrated | not started |
+| M2 | Supplied VARPRO solver ported + improved | not started |
 | M3 | Stabilisation diagram | not started |
-| M4 | **Output parameterisation decided** | design doc written, **awaiting discussion** |
+| M4 | **Output parameterisation decided** | direction agreed (detection + damping×multiplicity anchors); not locked |
 | M5 | Dataset pipeline | not started |
 | M6 | DNN v1 | not started |
 | M7 | Hard cases (close modes, low SNR) | not started |
@@ -73,8 +73,11 @@ These gate work downstream and are open right now.
 | Decision | Repo | Blocks |
 |---|---|---|
 | DNN output parameterisation for modal identification | `modal-analysis` | M6 onward |
-| Damping range `ζ_min` — sets input length via `N ∝ 1/ζ_min` | `modal-analysis` | M1, M5 |
 | Detection tolerance (decades vs mode half-widths) | `modal-analysis` | every metric |
+| Mobility or receptance convention (affects the `LR` residual term) | `modal-analysis` | M1, M2 |
+| `basics.py` / `tls` / `plts` not supplied with the modal code | `modal-analysis` | M2 |
+| Learned refiner: imitation or end-to-end unrolled | `modal-analysis` | M7 |
+| Nonlinear loudspeaker extensions (`Bl(x)`, `Kms(x)`, `Le(x)`) | `ir-estimation` | M7 |
 | Number of nonlinear Hammerstein orders (2 or 3) | `ir-estimation` | M3, M7 |
 | Fixed vs variable IR length / sample rate | `ir-estimation` | M5, M6 |
 | Export format for the FDTD evaluation set | `plate-fdtd` | M9, both cross-domain evals |
@@ -87,6 +90,10 @@ These gate work downstream and are open right now.
 | Modal frequency axis | **Random band per sample, log-normalised** — makes the problem scale-invariant |
 | Modal mode count | **Random `1…N_max`**, `N_max` ∈ {8, 10}; predicting the count is part of the task |
 | Can residue phase separate coincident modes? | **No** — exactly degenerate. Mode shape (MIMO) is the separability axis |
+| Damping range | **`ζ ∈ [0.002, 0.5]`** labelled; broader components present but unlabelled (ζ = 0.9 has no peak at all) |
+| Modal grid size | **`N = 8192`** over 2 decades; `N_i = N_o` fixed at 4–5 |
+| Modal pipeline | **Two-stage**: detector for poles → closed-form linear solve for residues → refinement. Residues never need initialising |
+| How to synthesise FRFs | **Through a simulated measurement chain** with randomised record length — not directly onto the log grid |
 
 ---
 
