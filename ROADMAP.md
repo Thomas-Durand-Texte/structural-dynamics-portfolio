@@ -34,7 +34,7 @@ Everything is scaffolded. No implementation has started.
 | M5 | Damping model | not started |
 | M6 | PyTorch backend | not started |
 | M7 | C backend + benchmark | not started |
-| M8 | Measured-beam comparison | not started |
+| M8 | Measured-structure comparison | not started |
 | M9 | Evaluation-set export | not started |
 
 ## ir-estimation
@@ -103,5 +103,7 @@ These gate work downstream and are open right now.
   ops are unavailable. Dataset sizes and architectures are scoped accordingly. This is a real
   constraint on the work, not a footnote — it rules out the "just scale it up" answer and
   makes the inductive bias of each architecture matter more.
-- **Measured beam data is not publishable.** Figures only; raw data never enters git.
+- **Measurements are recorded fresh for this project** (beam, acoustic guitar) so they are
+  ours to publish. Third-party measurements are confidential and are not used. Raw data never
+  enters git regardless of licence; figures only.
 - **Private code.** This write-up must stand on its own.
