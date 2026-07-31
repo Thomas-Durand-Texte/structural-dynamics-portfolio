@@ -6,20 +6,45 @@ synced from the private repos, so it cannot silently rot without someone noticin
 Each private repo keeps the authoritative detail in its own `PLAN.md` (scope, design
 decisions) and `PROGRESS.md` (dated log).
 
-**Last updated: 2026-07-30**
+**Last updated: 2026-07-31**
 
 ---
 
 ## Overall state
 
-Everything is scaffolded. No implementation has started.
-
 | Repo | Visibility | State |
 |---|---|---|
-| `plate-fdtd` | private | scaffolded |
-| `ir-estimation` | private | scaffolded |
-| `modal-analysis` | private | scaffolded |
+| `plate-fdtd` | private | scaffolded, planned |
+| `ir-estimation` | private | scaffolded, planned |
+| **`modal-analysis`** | private | **implementation under way — 68 tests passing** |
 | `structural-dynamics-portfolio` | public | scaffolded |
+
+`modal-analysis` went first because its real measurement data already existed. That data turned
+out to come from a **published, co-authored benchmark paper** ([Sci. Rep. **13**, 3261,
+2023](https://doi.org/10.1038/s41598-023-30053-9)), so the structures can be described openly
+here rather than vaguely.
+
+### What is working in `modal-analysis`
+
+- **A variable-projection Levenberg–Marquardt solver** for the modal model, with analytic
+  Jacobians and an optional per-channel trigger delay fitted alongside the poles.
+- **A synthetic generator** whose mode sets are checked against an SNR-aware identifiability
+  guard, so no unrecoverable mode is ever planted as a label.
+- **A simulated measurement chain** — finite-record leakage, a band-matched hammer, noise
+  entering before the force division, delays, windows, mains interference — validated against a
+  real FFT to 1 part in 10¹⁰.
+- **Reproducible datasets** defined by a config and a seed rather than by a directory of files.
+- **A scoring module** with detection tolerance in mode half-widths and damping conditioned on
+  whether it is recoverable at all.
+
+### Results so far
+
+The uniform beam is confirmed as a textbook cantilever — six bending modes matching analytic
+theory to better than 2 %, and an absolute prediction from geometry alone landing within 2.6 %.
+That makes it a genuine correctness rung rather than a plausibility check.
+
+The classical floor to beat, from naive peak-picking on simulated data: **precision 0.259,
+recall 0.618, median damping error 31 %.**
 
 ---
 
@@ -55,12 +80,12 @@ Everything is scaffolded. No implementation has started.
 
 | # | Milestone | State |
 |---|---|---|
-| M1 | Synthetic FRF generator | spec written, not implemented |
-| M2 | Supplied VARPRO solver ported + improved | not started |
-| M3 | Stabilisation diagram | not started |
-| M4 | **Output parameterisation decided** | direction agreed (detection + damping×multiplicity anchors); not locked |
-| M5 | Dataset pipeline | not started |
-| M6 | DNN v1 | not started |
+| M1 | Synthetic FRF generator | **done** — guard-checked sampler; planted parameters recovered by the fit |
+| M2 | VARPRO solver ported + improved | **done** — analytic Jacobians, LM damping, fitted delay |
+| M3 | LSCF + stabilisation diagram | **next** — also a dependency of model line D |
+| M4 | **Output parameterisation decided** | **done** — C as baseline, A and D compared, B dropped |
+| M5 | Dataset pipeline | **done** — config + seed, on-demand, manifest, optional shards |
+| M6 | DNN v1 (three lines: C, A, D) | not started |
 | M7 | Hard cases (close modes, low SNR) | not started |
 | M8 | Cross-domain eval | not started |
 
@@ -72,10 +97,7 @@ These gate work downstream and are open right now.
 
 | Decision | Repo | Blocks |
 |---|---|---|
-| DNN output parameterisation for modal identification | `modal-analysis` | M6 onward |
-| Detection tolerance (decades vs mode half-widths) | `modal-analysis` | every metric |
-| Mobility or receptance convention (affects the `LR` residual term) | `modal-analysis` | M1, M2 |
-| `basics.py` / `tls` / `plts` not supplied with the modal code | `modal-analysis` | M2 |
+| `SNR_req` vs MAC — the one leg of the separability guard without measured numbers | `modal-analysis` | M6 hard cases |
 | Learned refiner: imitation or end-to-end unrolled | `modal-analysis` | M7 |
 | Nonlinear loudspeaker extensions (`Bl(x)`, `Kms(x)`, `Le(x)`) | `ir-estimation` | M7 |
 | Number of nonlinear Hammerstein orders (2 or 3) | `ir-estimation` | M3, M7 |
@@ -94,6 +116,11 @@ These gate work downstream and are open right now.
 | Modal grid size | **`N = 8192`** over 2 decades; `N_i = N_o` fixed at 4–5 |
 | Modal pipeline | **Two-stage**: detector for poles → closed-form linear solve for residues → refinement. Residues never need initialising |
 | How to synthesise FRFs | **Through a simulated measurement chain** with randomised record length — not directly onto the log grid |
+| Detection tolerance | **In mode half-widths**, not Hz — scale-invariant, and narrow modes held to a tighter absolute standard |
+| FRF convention | **Receptance**; measured mobility divided by `jω`, accelerance by `(jω)²`, on ingest |
+| DNN output parameterisation | **C as baseline, A and D both built and compared; B dropped** |
+| Missing `basics.py` / `tls` / `plts` | Rewritten from scratch as clean library code; no dependency on the originals |
+| What can validate repeated roots? | **Only `plate-fdtd`** — beams are 1-D and the guitar has one microphone. Stated as a limitation |
 
 ---
 
@@ -103,7 +130,12 @@ These gate work downstream and are open right now.
   ops are unavailable. Dataset sizes and architectures are scoped accordingly. This is a real
   constraint on the work, not a footnote — it rules out the "just scale it up" answer and
   makes the inductive bias of each architecture matter more.
-- **Measurements are recorded fresh for this project** (beam, acoustic guitar) so they are
-  ours to publish. Third-party measurements are confidential and are not used. Raw data never
-  enters git regardless of licence; figures only.
+- **Beam measurements come from a published, co-authored paper**
+  ([Sci. Rep. 13, 3261, 2023](https://doi.org/10.1038/s41598-023-30053-9)), so the structures
+  and method can be described openly here. The acoustic guitar is still to be recorded, with a
+  microphone only. An earlier third-party dataset was confidential and is not used anywhere.
+  Raw data never enters git regardless of licence; figures and derived numbers only.
+- **Damping ground truth has a floor.** Frequency survives almost any resolution, damping does
+  not: at 0.2 points per linewidth a damping estimate is +139 % biased. Damping is therefore
+  only ever reported where it is recoverable, and the excluded count is reported with it.
 - **Private code.** This write-up must stand on its own.
