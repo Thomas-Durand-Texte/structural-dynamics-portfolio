@@ -71,9 +71,21 @@ head's confidence-versus-frequency output is itself a learned stabilisation diag
 comparable to the classical one.
 
 If the simplest of the three wins, that is the result and it will be reported as such — and so
-far it is winning. The density map, the baseline the other two are meant to beat, already
-exceeds the tuned classical estimator by 47 % on F1 while being nearly twice as accurate on
-frequency, on a deliberately small training budget.
+far it is winning. The density map, the baseline the other two are meant to beat, exceeds the
+tuned classical estimator by **43 % on F1** while being **nearly twice as accurate on
+frequency**.
+
+<p align="center">
+  <img src="docs/figures/modal_line_c_training.png" width="960" alt="Training curves, validation F1 against the classical baselines, and learning curve">
+</p>
+
+<sub>Left: train and validation loss diverge from about step 2650 — the point past which training
+longer stops helping. Middle: validation F1 against the two classical baselines (dashed); the
+best checkpoint is at step ~2000, not the last, and is the one kept. Right: the learning curve,
+which is the informative one — <b>validation F1 is flat against training-set size while training
+F1 falls from 0.81 to 0.39</b>. More data does not help this model. That is a far more useful
+thing to know than a single headline number, and it says the next gain has to come from capacity,
+representation or the output design rather than from a bigger dataset.</sub>
 
 **It loses on damping**, though, and by a wide margin: 29 % against 15 % for the tuned
 classical fit and 4 % for the strict one. That split is consistent and it points somewhere
@@ -94,7 +106,7 @@ from any tuning:
 | naive peak-picking | 0.336 | 0.632 | 0.252 | 27 % |
 | LSCF, strict stabilisation | 0.386 | 0.195 | 0.235 | **4 %** |
 | LSCF, tuned stabilisation | 0.452 | 0.357 | 0.356 | 15 % |
-| **learned density map** (the *simplest* of the three) `[PROVISIONAL]` | **0.670** | 0.504 | **0.523** | 29 % |
+| **learned density map** (the *simplest* of the three) | 0.532 | 0.605 | **0.508** | 34 % |
 
 The gap between the two LSCF rows is the interesting part, and it is the thing worth
 automating. The stabilisation diagram is filtered by three hand-set thresholds; tightening them
