@@ -70,12 +70,38 @@ automating the one step of the classical workflow that is still done by eye. The
 head's confidence-versus-frequency output is itself a learned stabilisation diagram, directly
 comparable to the classical one.
 
-If the simplest of the three wins, that is the result and it will be reported as such.
+If the simplest of the three wins, that is the result and it will be reported as such — and so
+far it is winning. The density map, the baseline the other two are meant to beat, already
+exceeds the tuned classical estimator by 47 % on F1 while being nearly twice as accurate on
+frequency, on a deliberately small training budget.
+
+**It loses on damping**, though, and by a wide margin: 29 % against 15 % for the tuned
+classical fit and 4 % for the strict one. That split is consistent and it points somewhere
+specific — a network is good at *finding* modes, a parametric fit is good at *measuring* them.
+So the pipeline is not "replace the classical method" but "let the network supply what the
+classical method cannot: the initial guess". The classical solver here is a variable-projection
+Levenberg–Marquardt fit whose one un-automated input is the starting pole set, historically
+typed in by hand.
 
 Where a learned method should earn its keep is the regime classical methods handle worst:
-closely-spaced modes, high modal overlap, and low SNR. The floor to beat, from naive
-peak-picking on simulated measurements, is **precision 0.259, recall 0.618, and a median
-damping error of 31 %**.
+closely-spaced modes, high modal overlap, and low SNR.
+
+**The classical side is measured, not assumed.** On identical simulated measurements, held out
+from any tuning:
+
+| method | precision | recall | F1 | median damping error |
+|---|---|---|---|---|
+| naive peak-picking | 0.336 | 0.632 | 0.252 | 27 % |
+| LSCF, strict stabilisation | 0.386 | 0.195 | 0.235 | **4 %** |
+| LSCF, tuned stabilisation | 0.452 | 0.357 | 0.356 | 15 % |
+| **learned density map** (the *simplest* of the three) `[PROVISIONAL]` | **0.670** | 0.504 | **0.523** | 29 % |
+
+The gap between the two LSCF rows is the interesting part, and it is the thing worth
+automating. The stabilisation diagram is filtered by three hand-set thresholds; tightening them
+buys the best damping accuracy measured anywhere in this project — **4 %** — while finding only
+a fifth of the modes, and loosening them nearly doubles recall at three times the damping
+error. There is no principled way to choose. That judgement call is currently made by eye, and
+removing it is what a learned pole-selector is *for*.
 
 **A limit worth stating early.** Frequency and damping are not equally recoverable. Frequency
 survives almost any measurement resolution; damping does not — with a record giving only 0.2
