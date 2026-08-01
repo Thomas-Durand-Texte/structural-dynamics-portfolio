@@ -70,22 +70,26 @@ automating the one step of the classical workflow that is still done by eye. The
 head's confidence-versus-frequency output is itself a learned stabilisation diagram, directly
 comparable to the classical one.
 
-If the simplest of the three wins, that is the result and it will be reported as such — and so
-far it is winning. The density map, the baseline the other two are meant to beat, exceeds the
-tuned classical estimator by **43 % on F1** while being **nearly twice as accurate on
-frequency**.
+If the simplest of the three wins, that is the result and it will be reported as such. It very
+nearly did: the density map — the baseline the other two exist to beat — already exceeds the
+tuned classical estimator by **43 % on F1**. The detection head then beats *it* by a further
+11 %, and the reason is specific rather than generic. Its anchors are indexed by damping, so a
+two-decade regression becomes "which band, plus a small correction"; damping error falls from
+34 % to 27 % exactly as that design predicted.
 
 <p align="center">
   <img src="docs/figures/modal_line_c_training.png" width="960" alt="Training curves, validation F1 against the classical baselines, and learning curve">
 </p>
 
-<sub>Left: train and validation loss diverge from about step 2650 — the point past which training
+<sub><b>Density map.</b> Left: train and validation loss diverge from about step 2650 — the point past which training
 longer stops helping. Middle: validation F1 against the two classical baselines (dashed); the
 best checkpoint is at step ~2000, not the last, and is the one kept. Right: the learning curve,
 which is the informative one — <b>validation F1 is flat against training-set size while training
 F1 falls from 0.81 to 0.39</b>. More data does not help this model. That is a far more useful
 thing to know than a single headline number, and it says the next gain has to come from capacity,
-representation or the output design rather than from a bigger dataset.</sub>
+representation or the output design rather than from a bigger dataset. The detection head, by
+contrast, is still improving with data — so its numbers are marked provisional while the density
+map's are not.</sub>
 
 **It loses on damping**, though, and by a wide margin: 29 % against 15 % for the tuned
 classical fit and 4 % for the strict one. That split is consistent and it points somewhere
@@ -98,6 +102,33 @@ typed in by hand.
 Where a learned method should earn its keep is the regime classical methods handle worst:
 closely-spaced modes, high modal overlap, and low SNR.
 
+### How each method actually works
+
+<p align="center">
+  <img src="docs/figures/method_pipelines.png" width="960" alt="Block diagram of the four identification pipelines">
+</p>
+
+<sub>Every method turns the same measured FRF into a list of modes, and the last box in each row
+is the step that limits it. Peak-picking has no notion of confidence, so every local maximum
+becomes a detection. LSCF over-produces candidates deliberately and then filters them with three
+hand-set thresholds — the step this project is trying to automate. The two learned lines share a
+front end and differ only in how they express the output.</sub>
+
+### One worked example
+
+<p align="center">
+  <img src="docs/figures/method_example.png" width="960" alt="All methods applied to the same simulated measurement">
+</p>
+
+<sub><b>Top:</b> one simulated measurement — 5 true modes, 46 dB SNR. Peak-picking returns
+<b>30 detections</b>, most of them ripple in the broad anti-resonance above 3 kHz; LSCF returns 3,
+all real, but misses two. <b>Middle:</b> the stabilisation diagram LSCF actually filters —
+physical poles form vertical columns that persist as model order rises, computational ones
+scatter. Reading this panel is the step still done by eye, and the target of one of the three
+learned designs. <b>Bottom:</b> damping, where both classical methods go furthest wrong. Neither
+finds the lowest mode, which at ζ ≈ 50 % is so heavily damped it has barely any peak to find —
+a fair example of a mode that is labelled but barely observable.</sub>
+
 **The classical side is measured, not assumed.** On identical simulated measurements, held out
 from any tuning:
 
@@ -106,7 +137,8 @@ from any tuning:
 | naive peak-picking | 0.336 | 0.632 | 0.252 | 27 % |
 | LSCF, strict stabilisation | 0.386 | 0.195 | 0.235 | **4 %** |
 | LSCF, tuned stabilisation | 0.452 | 0.357 | 0.356 | 15 % |
-| **learned density map** (the *simplest* of the three) | 0.532 | 0.605 | **0.508** | 34 % |
+| learned **density map** (the simplest of the three) | 0.532 | 0.605 | 0.508 | 34 % |
+| learned **detection head**, damping anchors `[PROVISIONAL]` | **0.624** | 0.606 | **0.562** | 27 % |
 
 The gap between the two LSCF rows is the interesting part, and it is the thing worth
 automating. The stabilisation diagram is filtered by three hand-set thresholds; tightening them
