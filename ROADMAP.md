@@ -6,7 +6,7 @@ synced from the private repos, so it cannot silently rot without someone noticin
 Each private repo keeps the authoritative detail in its own `PLAN.md` (scope, design
 decisions) and `PROGRESS.md` (dated log).
 
-**Last updated: 2026-07-31**
+**Last updated: 2026-08-05**
 
 ---
 
@@ -16,7 +16,7 @@ decisions) and `PROGRESS.md` (dated log).
 |---|---|---|
 | `plate-fdtd` | private | scaffolded, planned |
 | `ir-estimation` | private | scaffolded, planned |
-| **`modal-analysis`** | private | **implementation under way — 68 tests passing** |
+| **`modal-analysis`** | private | **all model lines trained and compared — 154 tests passing** |
 | `structural-dynamics-portfolio` | public | scaffolded |
 
 `modal-analysis` went first because its real measurement data already existed. That data turned
@@ -39,12 +39,21 @@ here rather than vaguely.
 
 ### Results so far
 
-The uniform beam is confirmed as a textbook cantilever — six bending modes matching analytic
-theory to better than 2 %, and an absolute prediction from geometry alone landing within 2.6 %.
-That makes it a genuine correctness rung rather than a plausibility check.
+The uniform beam is confirmed as a textbook cantilever — six bending modes matching analytic theory to better than 2 %, and an absolute prediction from geometry alone landing within 2.6 %. That makes it a genuine correctness rung rather than a plausibility check.
 
-The classical floor to beat, from naive peak-picking on simulated data: **precision 0.259,
-recall 0.618, median damping error 31 %.**
+On simulated data, every method scored once on the same held-out split:
+
+| method | precision | recall | F1 | damping error |
+|---|---|---|---|---|
+| peak-picking | 0.347 | 0.642 | 0.256 | 0.29 |
+| LSCF with a tuned stabilisation criterion | 0.421 | 0.342 | 0.337 | 0.174 |
+| learned density map | 0.735 | 0.572 | 0.609 | 0.200 |
+| learned reader of the stabilisation diagram | 0.800 | 0.710 | 0.721 | 0.173 |
+| **learned detector on the FRF** | **0.920** | **0.733** | **0.795** | **0.083** |
+
+Two findings worth stating on their own. The learned reader of the stabilisation diagram **more than doubles the F1 of the classical criterion it replaces** — same fits, same diagram, only the reading learned — which isolates the cost of that method's three hand-set thresholds. And on records carrying an unknown trigger delay, a detector followed by one least-squares refinement recovers the delay to about 25 µs and halves the damping error, reaching an accuracy previously only available from a criterion that found one mode in five.
+
+**Not yet demonstrated on measured data.** Every number above is simulation, and the simulation generates responses from the same modal model the estimators assume. Independent validation is what `plate-fdtd` exists to provide.
 
 ---
 
@@ -77,6 +86,8 @@ recall 0.618, median damping error 31 %.**
 | M9 | Cross-domain eval | not started |
 
 ## modal-analysis
+
+*Detail in the repo's own `PLAN.md`; this is the aggregate view.*
 
 | # | Milestone | State |
 |---|---|---|
